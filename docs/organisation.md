@@ -24,7 +24,7 @@ Trois principes guident le travail au quotidien :
 
 **Tout passe par un ticket** — aucune feature, aucun fix, aucune décision technique n'est réalisée sans un ticket correspondant. Cela permet de tracer le travail effectué, de justifier les choix dans le dossier de projet, et de ne jamais perdre le fil.
 
-**Un ticket = une branche** — chaque ticket donne lieu à une branche `feature/nom-du-ticket` sur GitHub. Jamais de code directement sur `develop` ou `main`.
+**Un ticket = une branche** — chaque ticket donne lieu à une branche `feature/nom-du-ticket` sur GitHub. Jamais de code directement sur `develop` ou `master`.
 
 **La documentation est écrite en même temps que le code** — pas après. Chaque feature terminée est documentée avant de passer au ticket suivant.
 
@@ -174,16 +174,16 @@ Le code est versionné sur GitHub avec une stratégie de branches Git Flow simpl
 
 **Branches :**
 ```
-main          ← code de production (protégé)
+master        ← code de production (protégé)
 develop       ← branche d'intégration
 feature/xxx   ← une branche par ticket (ex: feature/MC-016-api-sortie-creer)
 ```
 
 **Règles :**
-- Jamais de push direct sur `main` ou `develop`
+- Jamais de push direct sur `master` ou `develop`
 - Chaque feature part d'une branche `feature/ID-nom` créée depuis `develop`
 - Merge dans `develop` une fois le ticket passé en "Terminé" dans Notion
-- `main` ne reçoit du code que depuis `develop` quand une phase est complète
+- `master` ne reçoit du code que depuis `develop` quand une phase est complète
 
 **Conventions de commit (Conventional Commits) :**
 ```

@@ -123,7 +123,7 @@ Linting et formatage configurés en pre-commit hook via Husky.
 Tests unitaires et d'intégration sur l'API backend.
 
 **GitHub + Git Flow**
-Stratégie de branches : `main` (production) → `develop` (intégration) → `feature/nom` (une branche par ticket).
+Stratégie de branches : `master` (production) → `develop` (intégration) → `feature/nom` (une branche par ticket).
 
 ---
 

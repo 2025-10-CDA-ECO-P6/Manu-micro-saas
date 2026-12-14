@@ -179,7 +179,7 @@ Tests unitaires et d'intégration sur l'API backend. Jest est le runner de tests
 
 **GitHub + Git Flow**
 Versionnement du code avec une stratégie de branches :
-- `main` — code de production, protégé (pas de push direct)
+- `master` — code de production, protégé (pas de push direct)
 - `develop` — branche d'intégration
 - `feature/nom-feature` — une branche par ticket
 
