@@ -169,7 +169,65 @@ Quatre écrans principaux — palette Asphalt & Carbon (v5) :
 ## 📁 Structure du dépôt
 
 ```
+Kruse/
+├── .github/        # modèle de Pull Request, workflows CI (à venir)
+├── docs/           # documents de conception (besoin, CDC, UML, MCD, wireframes, RGPD)
+├── mobile/         # application React Native + Expo
+├── server/         # API REST Node.js + Express + Prisma
+├── shared/         # code commun mobile / serveur (schémas de validation Zod)
+└── README.md
 ```
+
+---
+
+## ⚙️ Prérequis
+
+| Outil | Version | Usage |
+|---|---|---|
+| Node.js | 24 LTS | Mobile et serveur |
+| npm | 10+ | Gestion des dépendances |
+| Docker + Docker Compose | récent | PostgreSQL 16, Redis 7 et Adminer en local |
+| Git | 2.x | Versionnement |
+| Xcode | dernière version | Build iOS sur simulateur ou iPhone (macOS uniquement) |
+| Expo Go ou un development build | — | Lancer l'app sur un appareil |
+
+---
+
+## 🚀 Installation
+
+> Les dossiers `mobile/` et `server/` sont mis en place au fil du sprint en cours : certaines commandes ci-dessous ne fonctionneront qu'une fois les tickets correspondants terminés.
+
+```bash
+# 1. Cloner le dépôt
+git clone https://github.com/2025-10-CDA-ECO-P6/Manu-micro-saas.git
+cd Manu-micro-saas
+
+# 2. Lancer les services (PostgreSQL, Redis, Adminer)
+docker compose up -d
+
+# 3. Serveur
+cd server
+cp .env.example .env        # renseigner les variables
+npm install
+npx prisma migrate dev      # crée le schéma
+npx prisma db seed          # données de test
+npm run dev
+
+# 4. Mobile (dans un autre terminal)
+cd mobile
+npm install
+npx expo start
+```
+
+---
+
+## 🤝 Contribuer
+
+Le projet suit un Git Flow simplifié : `master` (production) ← `develop` (intégration) ← `feature/KS-XX-nom` (une branche par ticket Jira).
+
+- Aucun push direct sur `master` ni `develop` : tout passe par une Pull Request vers `develop`
+- Commits au format Conventional Commits avec la clé Jira : `feat(auth): add login KS-23`
+- Détail des conventions : [docs/organisation.md](docs/organisation.md)
 
 ---
 
