@@ -24,7 +24,7 @@ Trois principes guident le travail au quotidien :
 
 **Tout passe par un ticket** — aucune feature, aucun fix, aucune décision technique n'est réalisée sans un ticket correspondant. Cela permet de tracer le travail effectué, de justifier les choix dans le dossier de projet, et de ne jamais perdre le fil.
 
-**Un ticket = une branche** — chaque ticket donne lieu à une branche `feature/nom-du-ticket` sur GitHub. Jamais de code directement sur `develop` ou `master`.
+**Un ticket = une branche** — chaque ticket donne lieu à une branche `feature/KS-XX-nom` sur GitHub. Jamais de code directement sur `develop` ou `master`.
 
 **La documentation est écrite en même temps que le code** — pas après. Chaque feature terminée est documentée avant de passer au ticket suivant.
 
@@ -174,25 +174,34 @@ Le code est versionné sur GitHub avec une stratégie de branches Git Flow simpl
 
 **Branches :**
 ```
-master        ← code de production (protégé)
-develop       ← branche d'intégration
-feature/xxx   ← une branche par ticket (ex: feature/MC-016-api-sortie-creer)
+master              ← code de production (protégé)
+develop             ← branche d'intégration (protégée)
+feature/KS-XX-nom   ← une branche par ticket Jira (ex: feature/KS-23-api-login)
+fix/KS-XX-nom       ← correction d'un bug suivi dans Jira
 ```
 
 **Règles :**
-- Jamais de push direct sur `master` ou `develop`
-- Chaque feature part d'une branche `feature/ID-nom` créée depuis `develop`
-- Merge dans `develop` une fois le ticket passé en "Terminé" dans Notion
-- `master` ne reçoit du code que depuis `develop` quand une phase est complète
+- Jamais de push direct sur `master` ou `develop` : tout passe par une Pull Request
+- Chaque branche part de `develop` et porte la clé du ticket Jira (`KS-XX`)
+- La PR vise `develop`, elle est mergée quand les critères du ticket sont remplis et la CI est verte
+- `master` ne reçoit du code que depuis `develop` (PR de release) quand une phase est complète
+- La branche est supprimée après le merge
 
-**Conventions de commit (Conventional Commits) :**
+**Conventions de commit (Conventional Commits + clé Jira) :**
+
+Format : `type(périmètre): description KS-XX`
+
+Types : `feat` (fonctionnalité), `fix` (correction), `docs`, `test`, `refactor`, `chore` (outillage, config), `ci`.
+
 ```
-feat(auth): add refresh token rotation
-fix(sortie): correct ordre_attente on désinscription
-docs(readme): update stack with React Native
-test(auth): add inscription edge cases
-chore(docker): update postgres version to 16
+feat(auth): add refresh token rotation KS-24
+fix(sortie): correct ordre_attente on désinscription KS-41
+docs(readme): add installation section KS-34
+test(auth): add inscription edge cases KS-23
+chore(docker): update postgres version to 16 KS-20
 ```
+
+La clé `KS-XX` dans le nom de branche et dans les commits relie automatiquement le travail au ticket dans Jira (app GitHub for Jira).
 
 ### Xcode — Build iOS
 Utilisé uniquement pour compiler et déployer l'app sur l'iPhone physique. Pas d'édition de code dans Xcode — uniquement le build. Le workflow est `npx expo prebuild` → Xcode build → Fast Refresh via Metro pour les modifications du code JS.
