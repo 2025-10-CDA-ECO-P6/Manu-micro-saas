@@ -1,0 +1,41 @@
+# Dépendances
+node_modules/
+
+# Variables d'environnement (garder les .env.example)
+.env
+.env.*
+!.env.example
+
+# Expo / React Native (projet natif régénéré par prebuild)
+.expo/
+.expo-shared/
+dist/
+web-build/
+ios/
+android/
+Pods/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.ipa
+*.apk
+*.aab
+
+# Builds et couverture
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
