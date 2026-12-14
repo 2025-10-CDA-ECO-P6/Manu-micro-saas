@@ -5,7 +5,7 @@
 
 ## 📋 Présentation du projet
 
-Kruse est une application web et mobile qui permet aux motards de trouver des compagnons de route au bon moment — maintenant, dans quelques heures, ou dans quelques jours — en publiant une sortie visible par les riders proches.
+Kruse est une application mobile (iOS) qui permet aux motards de trouver des compagnons de route au bon moment — maintenant, dans quelques heures, ou dans quelques jours — en publiant une sortie visible par les riders proches.
 
 Projet fil rouge — Licence Concepteur Développeur d'Application (CDA) 2025/2026.
 
@@ -57,44 +57,53 @@ Un fil de sorties organisé en trois horizons temporels :
 
 ## 🛠️ Stack technique
 
-### Frontend
+> Détail et justification des choix : [docs/cdc_technique_v5.md](docs/cdc_technique_v5.md)
+
+Tout le projet est en **JavaScript** (mobile et serveur), avec des schémas de validation Zod partagés entre les deux.
+
+### Mobile (iOS)
 | Technologie | Usage |
 |---|---|
-| React + Vite | Interface web (SPA, compatible Leaflet.js) |
-| React Native + Expo | Application mobile iOS / Android |
-| Leaflet.js | Carte interactive (web) |
-| MapLibre | Carte interactive (mobile) |
-| Tailwind CSS | Styles |
+| React Native + Expo (workflow prebuild / CNG) | Application mobile native |
+| NativeWind | Styles (classes Tailwind) et tokens de la charte |
+| React Navigation | Navigation par pile et par onglets (Fil / Carte / Mes sorties / Profil) |
+| react-native-maps (MapKit) | Carte native, sans clé Google |
+| Expo Location / Expo Notifications | GPS et notifications push |
+| Axios | Appels API, rafraîchissement automatique du JWT |
+| Socket.io-client | Chat de sortie et positions en temps réel |
+| React Hook Form + Zod | Formulaires et validation |
+| Expo SecureStore | Stockage chiffré des tokens |
 
 ### Backend
 | Technologie | Usage |
 |---|---|
-| Node.js + Express | API REST |
-| Socket.io | Temps réel (sorties live, chat) |
-| JWT + Refresh Token | Authentification |
-| bcrypt | Hashage des mots de passe |
-| Cloudinary | Stockage des photos (public_id en BDD) |
+| Node.js + Express | API REST (Routes → Middlewares → Controllers → Services) |
+| Socket.io | Temps réel (chat, géolocalisation, notifications) |
+| JWT (access 15 min + refresh 7 j) + bcrypt | Authentification |
+| Helmet, express-rate-limit, CORS | Sécurité de l'API |
+| Nodemailer (Brevo en production) | Emails transactionnels |
+| Cloudinary | Avatars (seul le `public_id` est en base) |
 
-### Base de données
+### Données
 | Technologie | Usage |
 |---|---|
-| PostgreSQL | Base de données principale |
-| Prisma | ORM — migrations, requêtes typées, schéma |
+| PostgreSQL 16 + Prisma | Données persistantes, migrations versionnées |
+| Redis (Upstash) | Positions GPS éphémères (TTL 30 s) |
+
+### Qualité et outillage
+| Technologie | Usage |
+|---|---|
+| Docker Compose | PostgreSQL, Redis et Adminer en local |
+| ESLint + Prettier + Husky | Lint et formatage en pre-commit |
+| Jest + Supertest | Tests unitaires et d'intégration de l'API |
+| GitHub Actions | Intégration continue |
 
 ### Déploiement
-
-**Stratégie progressive :**
-
-| Phase | Service | Usage | Coût |
-|---|---|---|---|
-| Développement | Neon | PostgreSQL serverless | Gratuit |
-| Développement | Render | Backend Node.js | Gratuit (avec mise en veille) |
-| Développement | Vercel | Frontend React + Vite | Gratuit |
-| Staging | Railway | Backend + PostgreSQL groupés | ~5$/mois |
-| Production | Kubernetes + Docker | Orchestration complète | Variable |
-| Mobile | Expo EAS | Build iOS + Android | Gratuit (limité) |
-
-> **Objectif** : déploiement Kubernetes en fin d'année si le temps le permet — ingress, services et deployments séparés pour Node.js, Socket.io et PostgreSQL.
+| Cible | Service |
+|---|---|
+| Mobile | Xcode sur iPhone (dev), Expo EAS + TestFlight (staging) |
+| API | Render (dev), Minikube en staging local |
+| Bases | Neon (PostgreSQL), Upstash (Redis) |
 
 ---
 
