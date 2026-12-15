@@ -230,6 +230,37 @@ npx expo start
 
 ---
 
+## 🐳 Services locaux (Docker)
+
+`docker-compose.yml` lance les services dont l'API a besoin. Le serveur Node, lui, tourne hors Docker pour garder le hot reload.
+
+| Service | Image | Accès depuis le Mac |
+|---|---|---|
+| PostgreSQL | `postgres:16-alpine` | `localhost:5432` (utilisateur, mot de passe et base : `kruse`) |
+| Redis | `redis:7-alpine` | `localhost:6379` |
+| Adminer | `adminer:4` | http://localhost:8080 (serveur : `postgres`) |
+
+Les ports sont liés à `127.0.0.1` : les services ne sont pas exposés sur le réseau. Les identifiants par défaut ne servent qu'au développement local ; pour les changer, copier `.env.example` en `.env` à la racine.
+
+```bash
+docker compose up -d          # démarrer
+docker compose ps             # état des services (healthy = prêt)
+docker compose logs -f redis  # suivre les logs d'un service
+docker compose stop           # arrêter sans rien supprimer
+docker compose down           # arrêter et supprimer les conteneurs (données conservées)
+docker compose down -v        # ⚠️ réinitialiser : supprime aussi les données PostgreSQL et Redis
+```
+
+### Accéder à l'API depuis l'iPhone
+
+L'API écoute sur `0.0.0.0` (variable `HOST` de `server/.env`) : l'iPhone, connecté au même Wi-Fi que le Mac, l'atteint via l'IP locale du Mac.
+
+```bash
+ipconfig getifaddr en0        # ex. 192.168.1.42 → l'app appelle http://192.168.1.42:3000
+```
+
+---
+
 ## 🤝 Contribuer
 
 Le projet suit un Git Flow simplifié : `master` (production) ← `develop` (intégration) ← `feature/KS-XX-nom` (une branche par ticket Jira).

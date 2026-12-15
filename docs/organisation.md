@@ -53,7 +53,7 @@ Objectif : avoir un environnement de développement fonctionnel et une base de c
 
 Livrables :
 - Repo GitHub structuré avec Git Flow
-- Docker Compose (PostgreSQL + Adminer)
+- Docker Compose (PostgreSQL + Redis + Adminer)
 - Schéma Prisma complet + première migration
 - Authentification complète (inscription, connexion, refresh token, logout, reset password)
 - Navigation React Native de base (Tab + Stack)
