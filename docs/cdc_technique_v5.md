@@ -46,7 +46,7 @@ Client HTTP pour les appels à l'API REST backend. Intercepteurs configurés pou
 **AsyncStorage**
 Équivalent de localStorage pour React Native. Stockage persistant local des préférences utilisateur (token, thème, dernière position connue). Les tokens JWT sensibles sont stockés via **Expo SecureStore** (chiffré dans le keychain iOS) plutôt qu'AsyncStorage.
 
-**React Hook Form 7 + Zod 3**
+**React Hook Form 7 + Zod 4**
 Gestion des formulaires (créer une sortie, inscription, profil) avec validation partagée entre le mobile et le backend via des schémas Zod communs.
 
 ---
@@ -55,7 +55,7 @@ Gestion des formulaires (créer une sortie, inscription, profil) avec validation
 
 Le backend est identique qu'il serve une application web ou mobile — seul le frontend change.
 
-**Node.js 20 LTS + Express 5**
+**Node.js 24 LTS + Express 5**
 Serveur API REST. Architecture Routes → Middlewares → Controllers → Services. Express est préféré à NestJS pour sa simplicité et sa flexibilité, cohérente avec le niveau licence.
 
 **Socket.io 4.7**
@@ -119,7 +119,7 @@ Requis pour compiler et déployer l'app React Native sur iPhone physique. Utilis
 **ESLint + Prettier**
 Linting et formatage configurés en pre-commit hook via Husky.
 
-**Jest 29 + Supertest**
+**Jest 30 + Supertest 7**
 Tests unitaires et d'intégration sur l'API backend.
 
 **GitHub + Git Flow**
@@ -176,15 +176,20 @@ L'iPhone accède à l'API via l'IP locale du Mac (`ipconfig getifaddr en0`) et l
 | NativeWind | 4.x |
 | React Navigation | 6.x |
 | react-native-maps | 1.x |
-| Node.js | 20.x LTS |
-| Express | 5.x |
+| Node.js | 24.x LTS (épinglé par .nvmrc, support jusqu’en avril 2028) |
+| Express | 5.3 |
 | Socket.io | 4.7.x |
 | Prisma | 5.x |
 | PostgreSQL | 16.x |
-| Zod | 3.x |
+| Zod | 4.x (3.x écarté : faille GHSA-mrhx-c7xc-m3w5) |
 | Redis (Upstash) | 7.x |
-| Jest | 29.x |
-| Docker | 24.x |
+| Jest | 30.x (+ Supertest 7) |
+| Helmet | 9.x |
+| express-rate-limit | 8.x |
+| Pino (logs) | 10.x |
+| ESLint / Prettier | 10.x / 3.x |
+| Husky / lint-staged | 9.x / 17.x |
+| Docker | 24.x minimum (testé en 28.x) |
 | Xcode | 16.x |
 
 ---
