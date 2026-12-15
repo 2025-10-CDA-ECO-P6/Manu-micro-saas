@@ -111,7 +111,7 @@ Cette séparation évite de polluer PostgreSQL avec des milliers de mises à jou
 ## Outils et environnement de développement
 
 **Docker + Docker Compose**
-L'environnement backend local est conteneurisé. Un `docker-compose.yml` lance PostgreSQL et Adminer en une commande. Le serveur Node.js tourne hors Docker en développement pour simplifier le hot reload.
+L'environnement backend local est conteneurisé. Un `docker-compose.yml` lance PostgreSQL 16, Redis 7 et Adminer en une commande (`docker compose up -d`). Le serveur Node.js tourne hors Docker en développement pour simplifier le hot reload.
 
 **Xcode 16**
 Requis pour compiler et déployer l'app React Native sur iPhone physique. Utilisé uniquement pour le build iOS — le code est écrit dans VS Code. Le workflow : `npx expo prebuild` génère le dossier `/ios`, Xcode compile et déploie sur l'iPhone, Metro bundler gère le Fast Refresh pendant le développement.
