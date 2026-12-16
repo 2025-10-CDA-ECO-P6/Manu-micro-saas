@@ -61,7 +61,7 @@ Serveur API REST. Architecture Routes → Middlewares → Controllers → Servic
 **Socket.io 4.7**
 Communication temps réel : chat de sortie (rooms `sortie:{id}`), notifications push serveur→client (rooms `user:{id}`), géolocalisation en temps réel. Préféré aux WebSockets natifs pour sa gestion automatique des reconnexions, son support des rooms et ses fallbacks.
 
-**Prisma 5**
+**Prisma 6**
 ORM avec client TypeScript typé généré depuis `schema.prisma`. Choisi pour les migrations versionnées, la protection contre les injections SQL par défaut, et l'explorateur visuel Prisma Studio.
 
 **JWT (jsonwebtoken 9) + bcrypt**
@@ -179,7 +179,7 @@ L'iPhone accède à l'API via l'IP locale du Mac (`ipconfig getifaddr en0`) et l
 | Node.js | 24.x LTS (épinglé par .nvmrc, support jusqu’en avril 2028) |
 | Express | 5.3 |
 | Socket.io | 4.7.x |
-| Prisma | 5.x |
+| Prisma | 6.19 (7 et 8 écartés pour le MVP : config et client réécrits) |
 | PostgreSQL | 16.x |
 | Zod | 4.x (3.x écarté : faille GHSA-mrhx-c7xc-m3w5) |
 | Redis (Upstash) | 7.x |
