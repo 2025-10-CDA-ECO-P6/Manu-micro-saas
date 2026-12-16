@@ -36,6 +36,14 @@ const envSchema = z.object({
     .positive()
     .default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+  // Anti brute-force sur POST /auth/login : échecs autorisés par IP et par fenêtre (15 min).
+  LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(5),
+
+  // Access token JWT signé (HS256). Secret long et aléatoire : openssl rand -base64 48
+  JWT_ACCESS_SECRET: z.string().min(32, 'doit faire au moins 32 caractères'),
+  JWT_ACCESS_EXPIRES_IN: z.string().min(1).default('15m'),
+  // Refresh token opaque (aléatoire, stocké haché en base) : seule sa durée est configurable.
+  REFRESH_TOKEN_EXPIRES_DAYS: z.coerce.number().int().positive().default(7),
 });
 
 function loadEnv(source = process.env) {

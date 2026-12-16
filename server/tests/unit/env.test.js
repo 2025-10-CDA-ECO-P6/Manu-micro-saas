@@ -4,6 +4,7 @@ const validEnv = {
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://kruse:kruse@localhost:5432/kruse',
   REDIS_URL: 'redis://localhost:6379',
+  JWT_ACCESS_SECRET: 'x'.repeat(32),
 };
 
 describe('loadEnv', () => {
@@ -35,5 +36,17 @@ describe('loadEnv', () => {
 
   it('refuse une URL invalide', () => {
     expect(() => loadEnv({ ...validEnv, REDIS_URL: 'pas-une-url' })).toThrow(/REDIS_URL/);
+  });
+
+  it('refuse un secret JWT trop court', () => {
+    expect(() => loadEnv({ ...validEnv, JWT_ACCESS_SECRET: 'court' })).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('applique les durées par défaut des tokens et la limite de connexion', () => {
+    const config = loadEnv(validEnv);
+
+    expect(config.JWT_ACCESS_EXPIRES_IN).toBe('15m');
+    expect(config.REFRESH_TOKEN_EXPIRES_DAYS).toBe(7);
+    expect(config.LOGIN_RATE_LIMIT_MAX).toBe(5);
   });
 });
