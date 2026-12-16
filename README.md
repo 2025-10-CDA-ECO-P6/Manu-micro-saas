@@ -1,4 +1,7 @@
 # 🏍️ Kruse
+
+[![CI](https://github.com/2025-10-CDA-ECO-P6/Manu-micro-saas/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/2025-10-CDA-ECO-P6/Manu-micro-saas/actions/workflows/ci.yml)
+
 > **Trouve · Roule · Connecte** — L'app qui connecte les motards autour d'une passion commune.
 
 ---
