@@ -1,0 +1,280 @@
+// Kruse — schéma Prisma (MPD v2)
+// v2 = MPD v1 + décisions RGPD (docs/politique_rgpd_kruse.md) :
+//  - aucune coordonnée GPS de rider en base (positions dans Redis, TTL 30 s)
+//  - visibilité désactivée par défaut et preuve du consentement géoloc
+//  - suppression de compte : messages conservés et anonymisés, sorties détachées de l'organisateur
+//  - jetons (refresh, reset, push) stockés et purgés en cascade
+// Colonnes en snake_case via @map, tables via @@map (conformes au MLD v2).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL") // pooling en production (Neon : URL "-pooler")
+  directUrl = env("DIRECT_URL") // connexion directe pour les migrations
+}
+
+// ─────────────────────────────────────────
+// ENUMS (11)
+// ─────────────────────────────────────────
+
+enum Role {
+  RIDER
+  ADMIN
+}
+
+enum StatutCompte {
+  ACTIF
+  SUSPENDU
+}
+
+enum StyleRide {
+  SPORTIF
+  PEINARD
+  COL
+  TOURING
+}
+
+enum Horizon {
+  MAINTENANT
+  AUJOURD_HUI
+  PLANIFIE
+}
+
+enum ModeInscription {
+  AUTOMATIQUE
+  MANUEL
+}
+
+enum StatutSortie {
+  PLANIFIEE
+  IMMINENTE
+  EN_COURS
+  TERMINEE
+  ANNULEE
+}
+
+enum PhotoSource {
+  UNSPLASH
+  CUSTOM
+}
+
+enum StatutParticipation {
+  CONFIRME
+  EN_ATTENTE
+  REFUSE
+  ANNULE
+}
+
+enum TypeMessage {
+  TEXTE
+  SYSTEME
+}
+
+enum StatutRider {
+  DISPONIBLE
+  EN_BALADE
+  PROPOSE_SORTIE
+}
+
+enum TypeNotification {
+  INSCRIPTION_ACCEPTEE
+  INSCRIPTION_REFUSEE
+  PLACE_LIBEREE
+  SORTIE_ANNULEE
+  NOUVEAU_MESSAGE
+}
+
+// ─────────────────────────────────────────
+// MODÈLES (10)
+// ─────────────────────────────────────────
+
+model Utilisateur {
+  id                  String       @id @default(uuid()) @db.Uuid
+  prenom              String       @db.VarChar(50)
+  nom                 String       @db.VarChar(50)
+  email               String       @unique @db.VarChar(255)
+  motDePasse          String       @map("mot_de_passe") @db.VarChar(255) // hash bcrypt
+  role                Role         @default(RIDER)
+  statut              StatutCompte @default(ACTIF)
+  avatar              String?      @db.VarChar(255) // public_id Cloudinary
+  telephone           String?      @db.VarChar(20)
+  styleRide           StyleRide?   @map("style_ride")
+  moto                String?      @db.VarChar(150)
+  majeurConfirmeAt    DateTime     @map("majeur_confirme_at") // case "j'ai 18 ans ou plus"
+  cguAccepteesAt      DateTime     @map("cgu_acceptees_at")
+  derniereConnexionAt DateTime?    @map("derniere_connexion_at") // purge des comptes inactifs (24 mois)
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+
+  sortiesOrganisees Sortie[]             @relation("Organisateur")
+  participations    Participation[]
+  messages          Message[]
+  localisation      Localisation?
+  notifications     Notification[]
+  refreshTokens     RefreshToken[]
+  resetTokens       PasswordResetToken[]
+  pushTokens        PushToken[]
+
+  @@index([derniereConnexionAt])
+  @@map("utilisateur")
+}
+
+model Sortie {
+  id              String          @id @default(uuid()) @db.Uuid
+  titre           String          @db.VarChar(150)
+  horizon         Horizon
+  style           StyleRide
+  lieuDepart      String          @map("lieu_depart") @db.VarChar(200)
+  // Point de départ public de la sortie (pas la position d'un rider).
+  latDepart       Decimal         @map("lat_depart") @db.Decimal(10, 7)
+  lngDepart       Decimal         @map("lng_depart") @db.Decimal(10, 7)
+  placesMax       Int             @map("places_max") // CHECK 2..50 ajouté dans la migration
+  modeInscription ModeInscription @map("mode_inscription")
+  statut          StatutSortie    @default(PLANIFIEE)
+  dateDepart      DateTime        @map("date_depart")
+  expireAt        DateTime?       @map("expire_at")
+  photoUrl        String?         @map("photo_url") @db.VarChar(500)
+  photoSource     PhotoSource?    @map("photo_source")
+  description     String?         @db.Text
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  // Nullable : si l'organisateur supprime son compte, la sortie est annulée puis détachée.
+  idOrganisateur  String?         @map("id_organisateur") @db.Uuid
+
+  organisateur   Utilisateur?    @relation("Organisateur", fields: [idOrganisateur], references: [id], onDelete: SetNull)
+  participations Participation[]
+  messages       Message[]
+  etapes         Etape[]
+
+  @@index([statut, horizon])
+  @@index([dateDepart])
+  @@index([idOrganisateur])
+  @@map("sortie")
+}
+
+model Participation {
+  id           String              @id @default(uuid()) @db.Uuid
+  statut       StatutParticipation
+  ordreAttente Int?                @map("ordre_attente")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  idUser       String              @map("id_user") @db.Uuid
+  idSortie     String              @map("id_sortie") @db.Uuid
+
+  utilisateur Utilisateur @relation(fields: [idUser], references: [id], onDelete: Cascade)
+  sortie      Sortie      @relation(fields: [idSortie], references: [id], onDelete: Cascade)
+
+  @@unique([idUser, idSortie])
+  @@index([idSortie, statut])
+  @@map("participation")
+}
+
+model Message {
+  id        String      @id @default(uuid()) @db.Uuid
+  contenu   String      @db.Text
+  type      TypeMessage @default(TEXTE)
+  createdAt DateTime    @default(now()) @map("created_at")
+  // Nullable : message conservé mais anonymisé quand l'auteur supprime son compte (RGPD).
+  // NULL aussi pour les messages SYSTEME.
+  idUser    String?     @map("id_user") @db.Uuid
+  idSortie  String      @map("id_sortie") @db.Uuid
+
+  utilisateur Utilisateur? @relation(fields: [idUser], references: [id], onDelete: SetNull)
+  sortie      Sortie       @relation(fields: [idSortie], references: [id], onDelete: Cascade)
+
+  @@index([idSortie, createdAt])
+  @@map("message")
+}
+
+// Préférences de localisation uniquement : la position elle-même vit dans Redis
+// (clé rider:{id}:pos, TTL 30 s) et n'est jamais historisée.
+model Localisation {
+  id                   String      @id @default(uuid()) @db.Uuid
+  visible              Boolean     @default(false) // désactivé par défaut (art. 25)
+  statutRider          StatutRider @default(DISPONIBLE) @map("statut_rider")
+  consentementAt       DateTime?   @map("consentement_at") // preuve du consentement (art. 7.1)
+  consentementVersion  String?     @map("consentement_version") @db.VarChar(20)
+  consentementRetireAt DateTime?   @map("consentement_retire_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+  idUser               String      @unique @map("id_user") @db.Uuid
+
+  utilisateur Utilisateur @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@map("localisation")
+}
+
+model Etape {
+  id        String  @id @default(uuid()) @db.Uuid
+  label     String  @db.VarChar(150)
+  latitude  Decimal @db.Decimal(10, 7)
+  longitude Decimal @db.Decimal(10, 7)
+  ordre     Int
+  idSortie  String  @map("id_sortie") @db.Uuid
+
+  sortie Sortie @relation(fields: [idSortie], references: [id], onDelete: Cascade)
+
+  @@unique([idSortie, ordre])
+  @@map("etape")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  type      TypeNotification
+  contenu   String           @db.VarChar(255)
+  lu        Boolean          @default(false)
+  lien      String?          @db.VarChar(500)
+  createdAt DateTime         @default(now()) @map("created_at")
+  idUser    String           @map("id_user") @db.Uuid
+
+  utilisateur Utilisateur @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser, lu])
+  @@index([createdAt])
+  @@map("notification")
+}
+
+// Seul le hash SHA-256 du refresh token est stocké : une fuite de la base ne donne pas de session valide.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at") // rotation et déconnexion
+  createdAt DateTime  @default(now()) @map("created_at")
+  idUser    String    @map("id_user") @db.Uuid
+
+  utilisateur Utilisateur @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser])
+  @@map("refresh_token")
+}
+
+// Jeton de réinitialisation du mot de passe : 1 heure, usage unique, hash uniquement.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  idUser    String    @map("id_user") @db.Uuid
+
+  utilisateur Utilisateur @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser])
+  @@map("password_reset_token")
+}
+
+// Jeton Expo Push d'un appareil : supprimé à la déconnexion ou au retrait de l'autorisation iOS.
+model PushToken {
+  id            String   @id @default(uuid()) @db.Uuid
+  expoPushToken String   @unique @map("expo_push_token") @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at")
+  idUser        String   @map("id_user") @db.Uuid
+
+  utilisateur Utilisateur @relation(fields: [idUser], references: [id], onDelete: Cascade)
+
+  @@index([idUser])
+  @@map("push_token")
+}

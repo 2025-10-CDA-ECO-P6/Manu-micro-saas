@@ -1,4 +1,8 @@
 # Kruse — Modèle Physique de Données (MPD)
+
+> ⚠️ Version 1, conservée pour l'historique. Le schéma en vigueur est le [MPD v2](mpd_kruse_v2.md).
+
+
 ## Schéma Prisma — PostgreSQL 16
 
 ```prisma
