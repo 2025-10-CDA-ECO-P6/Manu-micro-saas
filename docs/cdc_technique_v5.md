@@ -5,8 +5,10 @@
 
 ## Langages
 
-**JavaScript**
-L'ensemble du projet est écrit en JavaScript — frontend mobile et backend. Ce choix permet d'utiliser le même langage des deux côtés, de partager des schémas de validation (Zod) entre le client et le serveur, et de bénéficier d'un écosystème npm unifié. TypeScript n'est pas utilisé — Prisma génère automatiquement les types des modèles de données, ce qui apporte les principaux bénéfices du typage sans la complexité supplémentaire.
+**TypeScript**
+L'ensemble du projet est écrit en TypeScript — application mobile et backend. Un seul langage, typé de bout en bout : les schémas de validation Zod et les types qui en sont déduits (`z.infer`) sont partagés entre le client et le serveur via le dossier `/shared`, les types des modèles de données sont générés par Prisma, et une modification de l'API qui casserait le mobile est détectée à la compilation plutôt qu'en production.
+
+*Historique de la décision (17/12/2026)* : le projet avait d'abord été prévu en JavaScript. TypeScript a été retenu au démarrage du mobile (le modèle Expo est en TypeScript, et le typage sécurise les échanges avec l'API). Le mobile est écrit en TypeScript dès sa création ; le serveur, déjà commencé en JavaScript, est migré dans un ticket dédié (KS-80) avant tout nouveau développement serveur.
 
 **SQL**
 Utilisé via Prisma ORM. Les requêtes complexes (agrégations, requêtes géospatiales pour le rayon de recherche) sont écrites en SQL natif via `$queryRaw` lorsque Prisma ne couvre pas le besoin.
@@ -17,16 +19,16 @@ Utilisé via Prisma ORM. Les requêtes complexes (agrégations, requêtes géosp
 
 L'application est exclusivement mobile. Ce choix est dicté par les usages réels des motards : consulter le fil des sorties avant de partir, partager sa position GPS pendant qu'on roule, recevoir des notifications push en temps réel. Ces usages ne sont pas compatibles avec un navigateur web — ils nécessitent une application native iOS.
 
-**React Native 0.81 + Expo SDK 52**
-React Native permet d'écrire des composants JavaScript qui se compilent en vues natives iOS. Expo est retenu comme couche d'abstraction pour simplifier l'accès aux APIs natives (GPS, notifications, caméra) sans gérer directement le code Swift ou Objective-C. Le workflow utilisé est le **prebuild (CNG — Continuous Native Generation)** : le dossier `/ios` est généré à la demande depuis `app.json` via `npx expo prebuild`, jamais édité manuellement.
+**React Native 0.88 + Expo SDK 58**
+React Native permet d'écrire des composants TypeScript (React) qui se compilent en vues natives iOS. Expo est retenu comme couche d'abstraction pour simplifier l'accès aux APIs natives (GPS, notifications, caméra) sans gérer directement le code Swift ou Objective-C. Le workflow utilisé est le **prebuild (CNG — Continuous Native Generation)** : le dossier `/ios` est généré à la demande depuis `app.json` via `npx expo prebuild`, jamais édité manuellement. Au quotidien, l'app tourne dans **Expo Go** (rechargement instantané, sans recompilation) ; le build Xcode sur iPhone sert à valider l'app réelle et devient nécessaire dès qu'une bibliothèque native absente d'Expo Go est ajoutée.
 
 **NativeWind 4**
-Équivalent de Tailwind CSS pour React Native. Permet d'utiliser les classes utilitaires Tailwind directement dans les composants React Native via la prop `className`. Les tokens de la charte graphique Kruse (couleurs, typographies) sont définis dans `tailwind.config.js`.
+Équivalent de Tailwind CSS pour React Native. Permet d'utiliser les classes utilitaires Tailwind directement dans les composants React Native via la prop `className`. Les tokens de la charte graphique Kruse (couleurs, typographies, rayons) sont définis dans `tailwind.config.js` ; les couleurs qui changent entre mode clair et mode sombre sont des variables CSS (`src/global.css`), si bien qu'une seule classe (`bg-background`) suffit pour les deux modes.
 
-**React Navigation 6**
-Bibliothèque de navigation standard pour React Native. Remplace React Router qui n'existe pas en mobile. L'architecture de navigation de Kruse utilise :
+**Expo Router**
+Expo Router est le système de navigation officiel d'Expo, routage par fichiers. Depuis le SDK 58, il intègre directement sa propre version de React Navigation (la bibliothèque de navigation historique de React Native) : plus besoin d'installer React Navigation à part. Chaque fichier de `src/app/` est un écran ; les liens profonds (`kruse://sortie/42`) sont générés automatiquement à partir du schéma d'URL `kruse`, et la séparation entre écrans publics (connexion) et écrans protégés passe par `Stack.Protected`. L'architecture de navigation de Kruse utilise :
 - **Stack Navigator** — navigation entre écrans (détail d'une sortie, chat, profil)
-- **Tab Navigator** — barre de navigation principale (Fil / Carte / Mes sorties / Profil)
+- **Tab Navigator** — barre de navigation principale à 5 onglets, conforme aux maquettes Figma (Accueil / Carte / Créer / Messages / Profil)
 
 **react-native-maps**
 Bibliothèque de carte native pour React Native. Configurée avec `useGoogleMapsOnIos: false` pour utiliser **MapKit iOS** nativement — aucune clé API Google requise, rendu natif Apple, performances optimales sur iPhone. La POC a validé son fonctionnement avec prebuild sur iPhone 16 Pro.
@@ -171,10 +173,12 @@ L'iPhone accède à l'API via l'IP locale du Mac (`ipconfig getifaddr en0`) et l
 
 | Technologie | Version |
 |---|---|
-| React Native | 0.81.x |
-| Expo SDK | 52.x |
-| NativeWind | 4.x |
-| React Navigation | 6.x |
+| TypeScript | 6.0 (mode strict) |
+| React Native | 0.88.x |
+| React | 19.3 |
+| Expo SDK | 58.x |
+| Expo Router | 58.x (React Navigation intégré) |
+| NativeWind | 4.2 (Tailwind CSS 3.4) |
 | react-native-maps | 1.x |
 | Node.js | 24.x LTS (épinglé par .nvmrc, support jusqu’en avril 2028) |
 | Express | 5.3 |
@@ -190,7 +194,7 @@ L'iPhone accède à l'API via l'IP locale du Mac (`ipconfig getifaddr en0`) et l
 | ESLint / Prettier | 10.x / 3.x |
 | Husky / lint-staged | 9.x / 17.x |
 | Docker | 24.x minimum (testé en 28.x) |
-| Xcode | 16.x |
+| Xcode | 26.x |
 
 ---
 

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Kruse — application mobile pour motards (monorepo : server, mobile, shared)",
   "workspaces": [
-    "server"
+    "server",
+    "mobile"
   ],
   "engines": {
     "node": ">=24 <25"
@@ -12,12 +13,14 @@
     "prepare": "husky",
     "dev:server": "npm run dev -w server",
     "test:server": "npm test -w server",
-    "lint": "npm run lint -w server",
-    "format:check": "npm run format:check -w server",
+    "lint": "npm run lint -w server && npm run lint -w mobile",
+    "format:check": "npm run format:check -w server && npm run format:check -w mobile",
     "test:db": "npm run test:db -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:seed": "npm run db:seed -w server",
-    "db:studio": "npm run db:studio -w server"
+    "db:studio": "npm run db:studio -w server",
+    "dev:mobile": "npm run start -w mobile",
+    "typecheck:mobile": "npm run typecheck -w mobile"
   },
   "devDependencies": {
     "husky": "^9.1.7",
