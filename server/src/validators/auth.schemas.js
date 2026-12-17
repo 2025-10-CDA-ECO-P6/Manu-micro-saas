@@ -40,4 +40,15 @@ const loginSchema = z.object({
   }),
 });
 
-module.exports = { registerSchema, loginSchema };
+// Refresh token opaque renvoyé par /auth/login ou /auth/register.
+const refreshTokenField = z
+  .string({ error: 'Le refresh token est obligatoire' })
+  .min(1, { error: 'Le refresh token est obligatoire' })
+  .max(200, { error: 'Refresh token invalide' });
+
+const refreshSchema = z.object({ refreshToken: refreshTokenField });
+
+// Déconnexion idempotente : le token est facultatif (déjà perdu côté app, par exemple).
+const logoutSchema = z.object({ refreshToken: refreshTokenField.optional() });
+
+module.exports = { registerSchema, loginSchema, refreshSchema, logoutSchema };

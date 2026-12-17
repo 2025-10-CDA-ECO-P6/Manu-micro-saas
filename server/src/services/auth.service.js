@@ -79,4 +79,69 @@ async function login({ email, password }) {
   return { user: toPublicUser(user), ...(await tokenService.issueTokens(user)) };
 }
 
-module.exports = { register, login, BCRYPT_COST };
+const invalidRefreshToken = () =>
+  new AppError(401, 'INVALID_REFRESH_TOKEN', 'Session expirée, veuillez vous reconnecter');
+
+/**
+ * Rotation : le refresh token présenté est révoqué et remplacé par un nouveau.
+ * Si un token déjà révoqué est rejoué, c'est le signe d'un vol (l'app légitime a déjà
+ * reçu son remplaçant) : toutes les sessions du compte sont révoquées.
+ */
+async function refresh({ refreshToken }) {
+  const stored = await prisma.refreshToken.findUnique({
+    where: { tokenHash: tokenService.hashToken(refreshToken) },
+    include: { utilisateur: true },
+  });
+
+  if (!stored) throw invalidRefreshToken();
+
+  if (stored.revokedAt) {
+    await revokeAllSessions(stored.idUser);
+    throw invalidRefreshToken();
+  }
+
+  if (stored.expiresAt <= new Date()) throw invalidRefreshToken();
+
+  const user = stored.utilisateur;
+  if (user.statut === 'SUSPENDU') {
+    await revokeAllSessions(user.id);
+    throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Ce compte est suspendu');
+  }
+
+  // Révocation conditionnelle : si deux requêtes utilisent le même token en parallèle,
+  // une seule obtient la rotation, l'autre reçoit 401.
+  const { count } = await prisma.refreshToken.updateMany({
+    where: { id: stored.id, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  if (count === 0) throw invalidRefreshToken();
+
+  return { user: toPublicUser(user), ...(await tokenService.issueTokens(user)) };
+}
+
+// Idempotent : révoque le token s'il existe et est actif, ne révèle rien sinon.
+async function logout({ refreshToken } = {}) {
+  if (!refreshToken) return;
+  await prisma.refreshToken.updateMany({
+    where: { tokenHash: tokenService.hashToken(refreshToken), revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+async function revokeAllSessions(userId) {
+  await prisma.refreshToken.updateMany({
+    where: { idUser: userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
+async function getProfile(userId) {
+  const user = await prisma.utilisateur.findUnique({
+    where: { id: userId },
+    select: publicUserSelect,
+  });
+  if (!user) throw AppError.notFound('Utilisateur introuvable');
+  return user;
+}
+
+module.exports = { register, login, refresh, logout, revokeAllSessions, getProfile, BCRYPT_COST };

@@ -40,4 +40,16 @@ async function issueTokens(user) {
   };
 }
 
-module.exports = { signAccessToken, hashToken, createRefreshToken, issueTokens };
+// Vérifie un access token : signature, algorithme imposé (pas de "alg: none") et expiration.
+// Lève TokenExpiredError ou JsonWebTokenError, traduites en 401 par le middleware authenticate.
+function verifyAccessToken(token) {
+  return jwt.verify(token, config.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
+}
+
+module.exports = {
+  signAccessToken,
+  verifyAccessToken,
+  hashToken,
+  createRefreshToken,
+  issueTokens,
+};
