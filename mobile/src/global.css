@@ -1,0 +1,34 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Tokens issus des maquettes Figma (docs/charte_graphique.md).
+ * Les valeurs sont des triplets RGB pour que Tailwind puisse appliquer l'opacité (bg-surface/50).
+ * :root = mode clair, .dark = mode sombre. NativeWind bascule automatiquement.
+ */
+:root {
+  --background: 248 245 240; /* #F8F5F0 fond des écrans */
+  --surface: 240 235 229; /* #F0EBE5 cards, champs, bulles */
+  --bar: 255 253 250; /* #FFFDFA barre d'onglets */
+  --line: 221 213 204; /* #DDD5CC bordures */
+  --text-primary: 37 33 30; /* #25211E */
+  --text-secondary: 98 91 84; /* #625B54 */
+  --text-muted: 119 112 103; /* #777067 placeholders, onglets inactifs */
+  --accent-text: 169 84 22; /* #A95416 orange foncé, lisible sur fond clair */
+  --on-accent: 37 33 30; /* #25211E texte sur bouton orange */
+  --danger: 216 55 26; /* #D8371A */
+}
+
+.dark:root {
+  --background: 14 14 16; /* #0E0E10 */
+  --surface: 31 31 36; /* #1F1F24 */
+  --bar: 23 23 27; /* #17171B (affiché à 95 %) */
+  --line: 51 51 59; /* #33333B */
+  --text-primary: 255 255 255; /* #FFFFFF */
+  --text-secondary: 175 169 166; /* #AFA9A6 */
+  --text-muted: 114 109 106; /* #726D6A */
+  --accent-text: 242 156 56; /* #F29C38 */
+  --on-accent: 14 14 16; /* #0E0E10 */
+  --danger: 255 69 34; /* #FF4522 */
+}

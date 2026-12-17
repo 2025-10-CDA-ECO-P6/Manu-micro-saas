@@ -1,4 +1,4 @@
-# CI Kruse : lint + tests du serveur à chaque PR et après chaque merge.
+# CI Kruse : lint, typage et tests à chaque PR et après chaque merge.
 # - Sur une PR : teste la branche fusionnée virtuellement avec la branche cible.
 # - Après le merge (push) : teste le vrai état de develop / master.
 name: CI
@@ -33,8 +33,11 @@ jobs:
       - name: Installer les dépendances
         run: npm ci
 
-      - name: ESLint
+      - name: ESLint (serveur et mobile)
         run: npm run lint
+
+      - name: TypeScript (mobile)
+        run: npm run typecheck:mobile
 
       - name: Prettier (vérification)
         run: npm run format:check

@@ -62,14 +62,14 @@ Un fil de sorties organisé en trois horizons temporels :
 
 > Détail et justification des choix : [docs/cdc_technique_v5.md](docs/cdc_technique_v5.md)
 
-Tout le projet est en **JavaScript** (mobile et serveur), avec des schémas de validation Zod partagés entre les deux.
+Le projet passe en **TypeScript** : le mobile l'est dès sa création, le serveur (encore en JavaScript) est migré dans KS-80. Les schémas de validation Zod seront partagés entre les deux via `shared/`.
 
 ### Mobile (iOS)
 | Technologie | Usage |
 |---|---|
-| React Native + Expo (workflow prebuild / CNG) | Application mobile native |
-| NativeWind | Styles (classes Tailwind) et tokens de la charte |
-| React Navigation | Navigation par pile et par onglets (Fil / Carte / Mes sorties / Profil) |
+| React Native 0.88 + Expo SDK 58 (TypeScript, workflow prebuild / CNG) | Application mobile native |
+| NativeWind 4 | Styles (classes Tailwind), tokens de la charte, mode clair / sombre |
+| Expo Router | Navigation par fichiers, pile et 5 onglets (Accueil / Carte / Créer / Messages / Profil) |
 | react-native-maps (MapKit) | Carte native, sans clé Google |
 | Expo Location / Expo Notifications | GPS et notifications push |
 | Axios | Appels API, rafraîchissement automatique du JWT |
@@ -182,9 +182,9 @@ Quatre écrans principaux — palette Asphalt & Carbon (v5) :
 
 ```
 Kruse/
-├── .github/        # modèle de Pull Request, workflows CI (à venir)
+├── .github/        # workflow CI (lint et tests)
 ├── docs/           # documents de conception (besoin, CDC, UML, MCD, wireframes, RGPD)
-├── mobile/         # application React Native + Expo
+├── mobile/         # application React Native + Expo (TypeScript) — voir mobile/README.md
 ├── server/         # API REST Node.js + Express + Prisma
 ├── shared/         # code commun mobile / serveur (schémas de validation Zod)
 └── README.md
@@ -201,13 +201,12 @@ Kruse/
 | Docker + Docker Compose | récent | PostgreSQL 16, Redis 7 et Adminer en local |
 | Git | 2.x | Versionnement |
 | Xcode | dernière version | Build iOS sur simulateur ou iPhone (macOS uniquement) |
-| Expo Go ou un development build | — | Lancer l'app sur un appareil |
+| Expo Go (App Store) | compatible SDK 58 | Lancer l'app sur l'iPhone au quotidien |
+| CocoaPods | 1.15+ | Build Xcode après `expo prebuild` |
 
 ---
 
 ## 🚀 Installation
-
-> Les dossiers `mobile/` et `server/` sont mis en place au fil du sprint en cours : certaines commandes ci-dessous ne fonctionneront qu'une fois les tickets correspondants terminés.
 
 ```bash
 # 1. Cloner le dépôt
@@ -217,18 +216,17 @@ cd Manu-micro-saas
 # 2. Lancer les services (PostgreSQL, Redis, Adminer)
 docker compose up -d
 
-# 3. Serveur
-cd server
-cp .env.example .env        # renseigner les variables
+# 3. Dépendances (une seule installation pour server/ et mobile/ : workspaces npm)
 npm install
-npx prisma migrate dev      # crée le schéma
-npx prisma db seed          # données de test
-npm run dev
 
-# 4. Mobile (dans un autre terminal)
-cd mobile
-npm install
-npx expo start
+# 4. Serveur
+cp server/.env.example server/.env   # renseigner les variables (JWT_ACCESS_SECRET…)
+npm run db:migrate                   # crée le schéma
+npm run db:seed                      # données de test
+npm run dev:server
+
+# 5. Mobile (dans un autre terminal) — détails dans mobile/README.md
+npm run dev:mobile                   # puis scanner le QR code avec Expo Go
 ```
 
 ---
