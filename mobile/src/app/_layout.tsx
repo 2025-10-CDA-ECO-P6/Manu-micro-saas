@@ -13,6 +13,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { ROUTES } from '@/constants/routes';
+import { AuthProvider, useAuth } from '@/providers/auth-provider';
 import { ThemeProvider, useThemePreference } from '@/providers/theme-provider';
 
 // Garde l'écran de démarrage affiché tant que les polices ne sont pas chargées.
@@ -36,9 +38,33 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider>
-      <ThemedStatusBar />
-      <Stack screenOptions={{ headerShown: false }} />
+      <AuthProvider>
+        <ThemedStatusBar />
+        <RootNavigator />
+      </AuthProvider>
     </ThemeProvider>
+  );
+}
+
+/**
+ * Navigation racine. `Stack.Protected` n'affiche un groupe d'écrans que si `guard` est vrai :
+ * connecté → onglets et écrans empilés ; déconnecté → écrans publics.
+ * `redirectTo` : où aller si on tente d'ouvrir un écran interdit (ou si l'état change pendant qu'il est affiché).
+ */
+function RootNavigator() {
+  const { isSignedIn } = useAuth();
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={isSignedIn} redirectTo={ROUTES.onboarding}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="ride/[id]" />
+        <Stack.Screen name="conversation/[id]" />
+      </Stack.Protected>
+      <Stack.Protected guard={!isSignedIn} redirectTo={ROUTES.home}>
+        <Stack.Screen name="(public)" />
+      </Stack.Protected>
+    </Stack>
   );
 }
 
