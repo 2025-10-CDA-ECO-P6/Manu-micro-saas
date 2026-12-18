@@ -20,7 +20,7 @@ export function RiderProfile() {
         <ThemeSelector />
       </View>
       <View className="px-6">
-        <PrimaryButton label="Se déconnecter (simulé)" onPress={signOut} />
+        <PrimaryButton label="Se déconnecter" onPress={signOut} />
       </View>
     </Screen>
   );
