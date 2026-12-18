@@ -58,11 +58,21 @@ mobile/
 ├── app.json              # nom, bundle id (fr.numazer.kruse), schéma kruse://, permissions iOS
 ├── tailwind.config.js    # tokens de la charte → classes NativeWind
 └── src/
-    ├── app/              # routes Expo Router UNIQUEMENT (1 fichier = 1 écran)
-    ├── components/       # composants réutilisables
-    ├── constants/        # valeurs brutes de la charte (couleurs…)
-    ├── providers/        # contextes globaux (thème, puis authentification)
+    ├── app/              # routes Expo Router UNIQUEMENT (fichiers courts qui affichent un écran de screens/)
+    │   ├── _layout.tsx   #   racine : polices, thème, auth, Stack.Protected (public / connecté)
+    │   ├── (public)/     #   onboarding, sign-in, sign-up, forgot-password
+    │   ├── (tabs)/       #   5 onglets + notifications (barre d'onglets sans onglet actif)
+    │   ├── ride/[id].tsx #   détail d'une balade (sans barre d'onglets)
+    │   └── conversation/[id].tsx
+    ├── screens/          # corps des écrans, nommés comme les maquettes Figma (home-feed, create-ride…)
+    ├── components/       # composants réutilisables (bouton principal, en-tête d'écran, bouton retour…)
+    ├── constants/        # routes (routes.ts) et couleurs brutes (theme.ts)
+    ├── providers/        # contextes globaux : thème, authentification (simulée jusqu'à KS-28)
     └── global.css        # variables de couleurs clair / sombre
 ```
+
+Les dossiers entre parenthèses sont des **groupes** : ils organisent les fichiers sans apparaître dans l'URL (`(tabs)/map.tsx` → `/map`). Pour naviguer, toujours passer par `ROUTES` (`src/constants/routes.ts`), jamais par une chaîne écrite à la main.
+
+Les types des routes (`.expo/types/`) sont générés au lancement de `npm run start`. Si TypeScript refuse un chemin qui existe pourtant, relancer Metro une fois pour les régénérer.
 
 Charte et classes disponibles : [docs/charte_graphique.md](../docs/charte_graphique.md). Aide-mémoire TypeScript : [docs/typescript_kruse.md](../docs/typescript_kruse.md).

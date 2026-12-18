@@ -245,10 +245,77 @@ Un fichier `.d.ts` ne contient **que des déclarations** :
 
 ---
 
+## 14. Prop optionnelle : `?`
+
+```tsx
+interface ScreenHeaderProps {
+  title: string;
+  subtitle?: string; // peut être absent : son type est `string | undefined`
+}
+```
+
+`<ScreenHeader title="Messages" />` est valide. TypeScript oblige ensuite à vérifier que `subtitle` existe avant de l'afficher (`subtitle ? <Text>…</Text> : null`).
+
+📍 `mobile/src/components/screen-header.tsx`
+
+---
+
+## 15. Type « intersection » : `A & B`
+
+```tsx
+type PrimaryButtonProps = PressableProps & { label: string };
+```
+
+Le bouton accepte **toutes** les props d'un `Pressable` (`onPress`, `disabled`…) **et** un `label`. On réutilise un type existant au lieu de tout réécrire. Avec `...pressableProps`, on transmet le reste au `Pressable`.
+
+📍 `mobile/src/components/primary-button.tsx`
+
+---
+
+## 16. Routes typées : `Href`
+
+Avec `typedRoutes` (activé dans `app.json`), Expo Router génère la liste de toutes les routes de l'app. Le type `Href` n'accepte que ces routes :
+
+```tsx
+router.push('/sign-in');  // OK : le fichier (public)/sign-in.tsx existe
+router.push('/signin');   // ❌ erreur de compilation : cette route n'existe pas
+```
+
+Une faute de frappe dans un lien est détectée **avant** de lancer l'app. Les routes sont centralisées dans `ROUTES` ; celles qui ont un paramètre sont des fonctions :
+
+```ts
+ride: (id: string) => ({ pathname: '/ride/[id]', params: { id } }) as const,
+```
+
+Côté écran, on lit le paramètre en indiquant sa forme avec un générique : `useLocalSearchParams<{ id: string }>()`.
+
+📍 `mobile/src/constants/routes.ts`, `mobile/src/app/ride/[id].tsx`
+
+---
+
+## 17. Utiliser les types d'une bibliothèque
+
+Les bibliothèques fournissent leurs propres types. Dans la barre d'onglets :
+
+```tsx
+import { type LucideIcon } from 'lucide-react-native';
+import { type ColorValue } from 'react-native';
+
+function icon(Icon: LucideIcon) {
+  function TabBarIcon({ color }: { color: ColorValue }) { … }
+  return TabBarIcon;
+}
+```
+
+`LucideIcon` désigne « n'importe quelle icône Lucide ». `ColorValue` est le type des couleurs de React Native : il est plus large que `string`. Au départ, j'avais écrit `color: string` ; TypeScript l'a refusé, parce que la navigation peut fournir autre chose qu'une chaîne. Le compilateur a trouvé l'incohérence avant l'exécution.
+
+📍 `mobile/src/app/(tabs)/_layout.tsx`
+
+---
+
 ## À venir (tickets suivants)
 
 | Ticket | Notions |
 |---|---|
-| KS-27 Navigation | Types des routes Expo Router (`typedRoutes` : un lien vers un écran inexistant est une erreur de compilation) |
 | KS-28 Authentification | Types des réponses de l'API, `async`/`Promise<T>`, typage d'Axios, `z.infer` (déduire un type d'un schéma Zod) |
 | KS-80 Migration du serveur | Types Express (`Request`, `Response`), extension de `req.user`, types générés par Prisma |
