@@ -178,6 +178,7 @@ master              ← code de production (protégé)
 develop             ← branche d'intégration (protégée)
 feature/KS-XX-nom   ← une branche par ticket Jira (ex: feature/KS-23-api-login)
 fix/KS-XX-nom       ← correction d'un bug suivi dans Jira
+chore/nom           ← maintenance hors ticket fonctionnel (outillage, documentation transverse)
 ```
 
 **Règles :**
@@ -185,7 +186,9 @@ fix/KS-XX-nom       ← correction d'un bug suivi dans Jira
 - Chaque branche part de `develop` et porte la clé du ticket Jira (`KS-XX`)
 - La PR vise `develop`, elle est mergée quand les critères du ticket sont remplis et la CI est verte
 - `master` ne reçoit du code que depuis `develop` (PR de release) quand une phase est complète
-- La branche est supprimée après le merge
+- La branche est supprimée après le merge (automatiquement)
+
+Le circuit complet d'un ticket, la **Definition of Done** et la stratégie de merge (squash vers `develop`, commit de merge vers `master`) sont détaillés dans [integration_du_code.md](integration_du_code.md).
 
 **Conventions de commit (Conventional Commits + clé Jira) :**
 
