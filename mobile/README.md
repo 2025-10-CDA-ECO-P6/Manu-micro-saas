@@ -27,6 +27,13 @@ npm run dev:mobile          # ou, depuis mobile/ : npm start
 - **Sur le simulateur** : appuyer sur `i` dans le terminal.
 - Chaque modification de fichier s'affiche instantanément (Fast Refresh).
 
+### Connexion à l'API
+
+L'app appelle l'API Kruse (`server/`), qui doit tourner (`npm run dev:server` à la racine, avec Docker démarré).
+
+- **Simulateur** : rien à configurer, l'app vise `http://localhost:3000`.
+- **iPhone** : copier `mobile/.env.example` en `mobile/.env` et y mettre l'IP locale du Mac (`ipconfig getifaddr en0`), par exemple `EXPO_PUBLIC_API_URL=http://192.168.1.20:3000`. Relancer Metro après chaque modification du `.env`.
+
 ## Vérifier le code
 
 ```bash
@@ -66,13 +73,25 @@ mobile/
     │   └── conversation/[id].tsx
     ├── screens/          # corps des écrans, nommés comme les maquettes Figma (home-feed, create-ride…)
     ├── components/       # composants réutilisables (bouton principal, en-tête d'écran, bouton retour…)
+    ├── config/           # variables d'environnement (URL de l'API)
     ├── constants/        # routes (routes.ts) et couleurs brutes (theme.ts)
-    ├── providers/        # contextes globaux : thème, authentification (simulée jusqu'à KS-28)
+    ├── lib/              # client HTTP Axios (refresh automatique), stockage des jetons, erreurs
+    ├── providers/        # contextes globaux : thème, authentification (session, connexion, déconnexion)
+    ├── services/         # appels à l'API par domaine (auth-api.ts)
+    ├── types/            # types des réponses de l'API
+    ├── validators/       # schémas Zod des formulaires
     └── global.css        # variables de couleurs clair / sombre
 ```
 
 Les dossiers entre parenthèses sont des **groupes** : ils organisent les fichiers sans apparaître dans l'URL (`(tabs)/map.tsx` → `/map`). Pour naviguer, toujours passer par `ROUTES` (`src/constants/routes.ts`), jamais par une chaîne écrite à la main.
 
 Les types des routes (`.expo/types/`) sont générés au lancement de `npm run start`. Si TypeScript refuse un chemin qui existe pourtant, relancer Metro une fois pour les régénérer.
+
+### Authentification
+
+- **Jetons** : dans SecureStore (Keychain iOS, chiffré), jamais dans AsyncStorage. Copie en mémoire pour ne pas relire le Keychain à chaque requête.
+- **Lancement** : la session est relue sous l'écran de démarrage, puis l'utilisateur est mis à jour via `/auth/me`. Hors ligne, la session est conservée.
+- **Jeton d'accès expiré (401)** : l'intercepteur Axios appelle `/auth/refresh` puis rejoue la requête. Les requêtes en échec au même moment attendent le même refresh (l'API fait tourner les refresh tokens : deux refresh avec le même jeton révoqueraient toutes les sessions).
+- **Refresh impossible** : la session est vidée et la navigation revient aux écrans publics.
 
 Charte et classes disponibles : [docs/charte_graphique.md](../docs/charte_graphique.md). Aide-mémoire TypeScript : [docs/typescript_kruse.md](../docs/typescript_kruse.md).

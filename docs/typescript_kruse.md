@@ -313,9 +313,139 @@ function icon(Icon: LucideIcon) {
 
 ---
 
+## 18. Décrire le contrat de l'API : `interface`, `extends`, `T | null`
+
+Les réponses de l'API sont décrites par des types. Si l'API change, TypeScript signale tous les endroits de l'app à adapter.
+
+```ts
+export interface User {
+  id: string;
+  avatar: string | null; // toujours présent, mais peut être vide
+  role: 'RIDER' | 'ADMIN'; // union de littéraux : seulement ces deux valeurs
+}
+
+export interface AuthResponse extends Tokens { // reprend accessToken et refreshToken
+  user: User;
+  tokenType: 'Bearer';
+}
+```
+
+`extends` construit une interface à partir d'une autre. Différence avec `?` (section 14) : `avatar?: string` veut dire « le champ peut manquer », `avatar: string | null` veut dire « le champ est là, sa valeur peut être vide ».
+
+📍 `mobile/src/types/auth.ts`
+
+---
+
+## 19. `async` et `Promise<T>`
+
+Une fonction `async` renvoie toujours une promesse : un résultat qui arrivera plus tard. `Promise<T>` dit ce qu'on obtiendra.
+
+```ts
+async me(): Promise<User> {
+  const { data } = await api.get<{ user: User }>('/auth/me');
+  return data.user;
+}
+```
+
+`api.get<{ user: User }>` est un générique (section 8) : il indique à Axios la forme de `data`. Attention, c'est une promesse faite au compilateur, pas une vérification : si l'API renvoyait autre chose, TypeScript ne le verrait pas à l'exécution.
+
+📍 `mobile/src/services/auth-api.ts`
+
+---
+
+## 20. `unknown` dans un `catch`
+
+Ce qu'attrape un `catch` peut être n'importe quoi (une erreur réseau, une chaîne, `undefined`…). TypeScript le type `unknown` : on ne peut rien en lire tant qu'on n'a pas vérifié sa nature.
+
+```ts
+export function toDisplayableError(error: unknown): DisplayableError {
+  if (!isAxiosError(error)) return { … };   // rétrécissement (section 9)
+  if (!error.response) return { … };        // ici, error est une AxiosError
+  const body = error.response.data?.error;
+}
+```
+
+`unknown` est la version sûre de `any` : `any` désactive les vérifications, `unknown` les impose.
+
+📍 `mobile/src/lib/api-error.ts`
+
+---
+
+## 21. Une classe d'erreur et `instanceof`
+
+```ts
+export class SessionExpiredError extends Error { … }
+
+if (refreshError instanceof SessionExpiredError) { /* déconnexion */ }
+```
+
+`instanceof` est un rétrécissement : il distingue « la session est finie » (on déconnecte) de « le réseau a coupé » (on garde la session).
+
+📍 `mobile/src/lib/api-client.ts`
+
+---
+
+## 22. Des états impossibles rendus impossibles
+
+```ts
+export type AuthStatus = 'restoring' | 'signedIn' | 'signedOut';
+```
+
+Avec deux booléens (`isLoading`, `isSignedIn`), on pourrait écrire l'état absurde « en chargement ET connecté ». Avec une union, une seule valeur est possible à la fois.
+
+📍 `mobile/src/providers/auth-provider.tsx`
+
+---
+
+## 23. Déduire les types d'un schéma Zod : `z.input` et `z.output`
+
+Le schéma Zod décrit les règles une seule fois ; TypeScript en déduit les types.
+
+```ts
+export type SignInInput = z.input<typeof signInSchema>;   // ce que l'utilisateur tape
+export type SignInValues = z.output<typeof signInSchema>; // après .trim().toLowerCase()
+
+useForm<SignInInput, unknown, SignInValues>({ resolver: zodResolver(signInSchema) });
+```
+
+Les deux types peuvent différer : une transformation peut changer la valeur, voire son type. `z.infer` est un raccourci pour `z.output`.
+
+📍 `mobile/src/validators/auth.ts`
+
+---
+
+## 24. Générique contraint : `<T extends FieldValues>` et `Path<T>`
+
+Le champ de formulaire fonctionne avec n'importe quel formulaire, tout en vérifiant les noms de champs.
+
+```tsx
+export function FormTextField<T extends FieldValues>({ control, name }: {
+  control: Control<T>;
+  name: Path<T>;
+}) { … }
+
+<FormTextField control={control} name="email" />  // ✅
+<FormTextField control={control} name="emial" />  // ❌ erreur de compilation
+```
+
+`extends` limite ce que `T` peut être (ici : un objet de valeurs de formulaire). `Path<T>` liste les noms de champs de `T`. TypeScript déduit `T` tout seul à partir de `control`.
+
+📍 `mobile/src/components/form-text-field.tsx`
+
+---
+
+## 25. `Omit<Type, Clés>` : retirer des propriétés
+
+```ts
+type FormTextFieldProps<T> = Omit<TextInputProps, 'value' | 'onChangeText'> & { … };
+```
+
+Le champ accepte toutes les props d'un `TextInput` sauf `value` et `onChangeText`, que React Hook Form gère : impossible de les passer par erreur.
+
+---
+
 ## À venir (tickets suivants)
 
 | Ticket | Notions |
 |---|---|
-| KS-28 Authentification | Types des réponses de l'API, `async`/`Promise<T>`, typage d'Axios, `z.infer` (déduire un type d'un schéma Zod) |
 | KS-80 Migration du serveur | Types Express (`Request`, `Response`), extension de `req.user`, types générés par Prisma |
